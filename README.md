@@ -1,4 +1,4 @@
-# Riri's Events
+# Offday-Mumbai 
 
 Source code for [Riri’s Events](https://riris-project.pages.dev/).
 
