@@ -1,0 +1,45 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow"><title>Event studio</title>
+<style>
+@font-face{font-family:DM;src:url(/DMSans_400Regular.ttf)}@font-face{font-family:DM;src:url(/DMSans_700Bold.ttf);font-weight:bold}
+*{box-sizing:border-box}body{margin:0;background:#f5f4fa;color:#1b2343;font:16px DM,sans-serif}button,input,select,textarea{font:inherit;color:inherit;max-width:100%;border:1px solid #d3d7e3;border-radius:10px;background:white;padding:11px}button,a{cursor:pointer;font-weight:bold}button:hover{border-color:#204ad1}a{color:#133dae}button.primary{background:#133dcc;color:white;border-color:transparent}button:disabled{opacity:.5}header,.bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #d8dbea;padding:14px 3vw}header b{font-size:21px;letter-spacing:-.8px;color:#173dc0}h1{letter-spacing:-1px;font-size:30px;margin:16px 0}p{line-height:1.5;color:#505878;margin:8px 0 18px}#login{margin:14vh auto;width:min(90%,410px);background:white;padding:30px;border-radius:20px;box-shadow:0 14px 48px #26245e12}#login button{width:100%;margin-top:20px}#login b{color:#143bc8}#pane{display:grid;grid-template-columns:minmax(330px,396px) minmax(0,1fr);height:calc(100dvh - 125px)}aside{padding:15px;background:white;overflow:auto}main{display:flex;flex-direction:column;padding:18px;gap:15px;min-height:0}iframe{border:0;flex:1;width:100%;border-radius:14px;align-self:center;box-shadow:0 4px 20px #1a28551a}#state{font-size:14px;padding:10px 3vw;background:#e8edff;color:#163b9d;font-weight:bold}details{border-bottom:1px solid #dbe0ef;padding:4px 0}summary{padding:14px 4px;font-weight:bold;cursor:pointer}details[open] summary{color:#173cc5}label{display:block;margin:11px 0 15px;font-size:14px;font-weight:bold}input,select,textarea{display:block;width:100%;margin-top:6px;font-size:16px;font-weight:400}input[type=color]{height:45px;padding:4px}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;display:inline-block;margin:0 10px 0 0}input[type=file]{font-size:14px}textarea{resize:vertical}small{display:block;color:#596686;font-weight:400;line-height:1.5;margin:5px 0}.item{background:#f3f5fc;padding:10px;margin:8px 0;border-radius:10px}.item input,.item textarea{margin:4px 0 8px}.item button,label button{font-size:14px;padding:7px 10px}label img{max-width:120px;max-height:90px;display:block;margin:8px 0}.tools{display:grid;gap:8px;margin:22px 0}#toggle{display:none}[hidden]{display:none!important}#err{color:#a42536;font-size:15px}#state.bad{background:#ffe1e6;color:#942337}
+@media(max-width:840px){header{padding:10px}header b{font-size:18px}.actions button{font-size:14px;padding:10px}#toggle{display:block}#pane{display:block;height:auto}main{display:none;padding:8px;height:76dvh}body.view main{display:flex}body.view aside{display:none}#top{position:sticky;top:0;z-index:2}aside{padding-bottom:90px}#state{padding:8px 12px}}
+.slogan-options{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.slogan-options button{font-size:11px;letter-spacing:.2px;padding:7px 9px;background:#f4f6ff;color:#163cad;border-color:#dbe2fa;max-width:100%;text-align:left}
+
+/* Independent scroll areas keep the editor and preview in place. */
+#studio{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#top{flex:none;position:relative;z-index:5}#pane{flex:1;min-height:0;height:auto;grid-template-columns:minmax(315px,390px) minmax(0,1fr)}
+#editor{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 36px;border-right:1px solid #d8dbea}
+.editor-head{position:sticky;top:-16px;background:white;z-index:1;padding:15px 0 12px;margin-top:-16px;border-bottom:1px solid #e3e6f0}
+.editor-head b{font-size:19px;letter-spacing:-.5px}.editor-head input{font-size:14px;padding:10px 12px}
+#fields details{margin-top:9px;border:1px solid #e1e5f0;border-radius:12px;padding:0 12px;background:#fff}
+#fields summary{font-size:15px;padding:16px 1px}
+#fields details[open]{border-color:#adbff5;box-shadow:0 2px 12px #274ab70b}
+main{overflow:hidden;min-width:0;min-height:0;padding:12px 20px 18px}
+main .bar{flex:none}main .bar small{margin:2px 0 0;font-size:12px}iframe{flex:1;min-height:0;height:100%;background:white}
+.colour-control{display:flex;align-items:center;gap:10px;margin-top:7px}
+.colour-control input[type=color]{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;border:none;border-radius:100%;background:transparent;padding:0;margin:0;cursor:pointer}
+.colour-control input[type=color]::-webkit-color-swatch-wrapper{padding:0}.colour-control input[type=color]::-webkit-color-swatch{border:1px solid #a6b0c7;border-radius:100%}.colour-control input[type=color]::-moz-color-swatch{border:1px solid #a6b0c7;border-radius:100%}
+.colour-control .hex{font-family:monospace;margin:0;min-width:0}.colour-control .hex[aria-invalid=true]{border-color:#b32941}
+@media(max-width:840px){#pane{display:flex;flex-direction:column;overflow:hidden}#editor{flex:1;border-right:none}main{flex:1;height:auto;min-height:0;padding:8px}header{gap:6px}header .actions{gap:5px}header .actions button{padding:9px 8px;font-size:12px}#top{position:relative}#studio{height:100dvh}.editor-head{top:-16px}#toggle{display:block}}
+#guestDialog{margin:auto;width:min(95vw,540px);max-height:85dvh;border:0;border-radius:18px;padding:20px;color:#153175;overflow-wrap:anywhere}#guestDialog::backdrop{background:#10204499}#guestItems article{padding:14px 0;border-top:1px solid #ccd4ed;line-height:1.6}#guestItems button{margin-top:8px;color:#ab2549}#guestList{margin:0 8px 6px 0}
+
+#guestTabs{display:flex;gap:5px;padding:4px;background:#edf1fb;border-radius:14px}
+#guestTabs button{flex:1;border:0;background:transparent;color:#345}
+#guestTabs [aria-pressed=true]{background:#1647bf;color:white}
+#guestItems details{border:0;border-bottom:1px solid #d9e0ef;border-radius:0;margin:0;padding:0}
+#guestItems summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 4px}
+#guestItems summary::after{display:none}
+#guestItems summary span{flex:none}
+#guestItems article{font-size:14px;padding:10px 4px 16px}
+#guestItems button.primary{background:#1445ba;color:white;margin-right:10px}
+#guestHelp,#guestMsg{font-size:14px;line-height:1.4}
+
+#fields [hidden]{display:none!important}#fields .checkout-appearance,#fields .wa-draft-preview{margin:12px 0;border-color:#dbe1f1}#fields .wa-draft-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;padding:12px;border-radius:10px;background:#edf7ef;font:13px/1.5 DM,sans-serif;color:#174d33}
+.sticker-manager{padding-bottom:10px}.sticker-manager>button{width:100%;margin:8px 0}.sticker-settings label{margin-top:12px}.sticker-settings .sticker-thumb{width:72px;height:72px;object-fit:contain;background:repeating-conic-gradient(#eff1f5 0% 25%,white 0% 50%) 50%/14px 14px;border-radius:8px}.sticker-settings button{font-size:13px;margin:6px 4px 10px 0}.sticker-remove{color:#a92a40}
+</style>
+<form id=login><b>Riri’s Event</b><h1>Event studio</h1><p>Sign in to edit your event page.</p><label>Admin password<input type=password autocomplete=current-password required id=password></label><div id=err role=alert></div><button class=primary>Sign in</button></form>
+<div id=studio hidden><div id=top><header><b>Event studio</b><a href="/" target=_blank rel=noopener>View site</a><div class=actions><button id=toggle>Preview</button><button id=save>Save draft</button><button id=publish class=primary>Publish</button><button id=exit>Sign out</button></div></header><div role=status id=state></div></div>
+<div id=pane><aside id=editor><div class="editor-head"><button id=guestList>Guest list</button> <b>Customize event</b><input id="find-section" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div><div id=fields></div><div class=tools><button id=live>Load published version</button><button id=draft>Load saved draft</button><button id=reset>Restore sample in editor</button><small>Changes stay in this editor until saved. A draft is private. Publish replaces the public page. Existing visitors can refresh to see it.</small></div></aside>
+<main><div class=bar><div><b>Live preview</b><small>Drag, resize or rotate stickers directly in the preview.</small></div><div class=actions><button id=phone>Phone</button><button id=wide>Fit width</button></div></div><iframe title="Event preview" id=frame></iframe></main></div></div>
+<dialog id=guestDialog><button style="float:right" id=doneGuests>Close</button><h2>Guest list</h2><div id=guestTabs><button id=paidTab>Paid</button><button id=pendingTab>Pending</button></div><p id=guestHelp></p><div id=guestItems></div><p role=status id=guestMsg></p><button id=moreGuests hidden>Load more</button></dialog>
+<script src=/defaults-stickers-v1.js></script><script src=/admin-stickers-v1.js></script></html>

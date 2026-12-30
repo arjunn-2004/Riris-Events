@@ -1,0 +1,289 @@
+@font-face{font-family:Hand;src:url(Caveat_700Bold.ttf)}@font-face{font-family:Editorial;src:url(PlayfairDisplay_700Bold.ttf)}@font-face{font-family:Grotesk;src:url(SpaceGrotesk_700Bold.ttf)}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink2);font-family:var(--body);--blue:var(--ink2);--orange:var(--accent)}
+body[data-pattern=Plain]:before{display:none}
+body[data-pattern=Dots]:before{background:radial-gradient(var(--ink2) 1px,transparent 1.2px) 0 0/16px 16px;opacity:.17}
+body[data-pattern=Grid]:before{background:linear-gradient(var(--ink2) 1px,transparent 1px),linear-gradient(90deg,var(--ink2) 1px,transparent 1px);background-size:25px 25px;opacity:.11}
+.stub{background:var(--stub);color:var(--paperText)}.stub:before{background-image:var(--photo)}
+.stub .fact span,.stub small{color:inherit;opacity:.88}
+.cta{color:var(--btn);background:var(--accent);box-shadow:0 4px color-mix(in srgb,var(--accent),black 20%)}.cta:hover{background:var(--accent);filter:brightness(1.06)}
+.poster h1 svg{font-family:var(--poster);fill:var(--headline);stroke:var(--headline)}.tag{color:var(--headline);overflow-wrap:anywhere;letter-spacing:.24em}
+.poster h1{width:var(--size);margin:auto}.poster .decal{position:absolute;transform:translate(-50%,-50%);line-height:1}.poster .decal .stamp,.poster .decal img{display:block;position:static;inset:auto;width:100%;height:auto;rotate:none}.brand img{width:39px;height:39px;object-fit:contain}
+section h2{font:calc(clamp(50px,6.2vw,94px)*var(--hs))/1.1 var(--head);white-space:normal;overflow-wrap:anywhere;padding-right:8px}
+section p,section p:first-child{color:inherit;white-space:pre-line}
+section,article,details,footer,.fact,.serial{overflow-wrap:anywhere}
+time{vertical-align:top}article{display:flex;gap:10px}time{flex:none}
+.flat .stub,.flat .poster{mask:none;border:none;border-radius:0}.flat .ticket{border-radius:20px;overflow:hidden}
+.stack .ticket{display:block;max-width:670px;margin-inline:auto}.stack .stub{padding:26px}.stack .facts{display:flex;flex-wrap:wrap;justify-content:space-between}.stack .price{display:flex;align-items:center;justify-content:space-between}.stack .price .cta{width:54%;margin:0}.stack .price>div{display:block}
+.noanim *,.preview *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.stub .micro{letter-spacing:1px}.brand{overflow-wrap:anywhere}nav{flex-wrap:wrap}header{height:auto;min-height:80px;flex-wrap:wrap;padding:12px 0}
+@media(max-width:790px){header{min-height:70px}section h2{font-size:calc(46px * var(--hs))}.poster .decal{min-width:0}nav{gap:10px}.brand{max-width:46%}.poster{min-height:0}.tag{padding:0 5%}.stub .micro{font-size:12px}}
+
+/* User theme and header controls. */
+.header-actions{display:flex;align-items:center;gap:8px}
+
+body[data-theme=dark]{--paper:color-mix(in srgb,var(--bg),var(--ink2) 9%);color-scheme:dark}
+body[data-theme=dark]:before{display:none}
+body[data-theme=dark] section,body[data-theme=dark] article,body[data-theme=dark] details,body[data-theme=dark] footer{border-color:color-mix(in srgb,var(--ink2),transparent 78%)}
+body[data-theme=dark] dialog{background:var(--paper);color:var(--ink2)}
+body[data-theme=dark] dialog p{color:var(--ink2)}
+body[data-theme=dark] dialog input{background:var(--bg);color:var(--ink2);border:1px solid var(--ink2)}
+body[data-theme=dark] nav a:hover{color:var(--accent)}
+body[data-theme=dark] .share:hover{background:var(--accent);color:var(--btn)}
+@media(prefers-color-scheme:dark){body:not([data-theme]){background:#121526}}
+@media(max-width:600px){header nav{order:3;flex-basis:100%;justify-content:center}header .header-actions{margin-left:auto}header .brand{max-width:55%}}
+/* Only the private live preview has manipulation handles. */
+.preview .poster .editable-sticker{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:6;outline:1.5px dashed #fff;outline-offset:2px;box-shadow:0 0 0 2px #173ebf80}
+.preview .poster .editable-sticker:active{cursor:grabbing}
+.preview .poster .editable-sticker .stamp,.preview .poster .editable-sticker img{pointer-events:none;-webkit-user-drag:none}
+.preview .sticker-handle{position:absolute;width:28px;height:28px;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:#103fc4;color:white;font:bold 17px/1 Arial,sans-serif;touch-action:none;box-shadow:0 2px 6px #0005;z-index:7}
+.preview .resize-handle{right:0;bottom:0;cursor:nwse-resize}
+.preview .rotate-handle{right:0;top:0;cursor:grab}
+
+/* Matching theme / share controls. */
+.header-actions .theme-switch,.header-actions .share{width:44px;height:44px;min-width:44px;flex:none;display:grid;place-items:center;border:1.6px solid currentColor;border-radius:50%;padding:0;gap:0;position:relative;background:transparent;color:var(--ink2);transition:color .25s,background .25s,transform .25s}
+.header-actions .theme-switch:hover,.header-actions .share:hover{background:var(--ink2);color:var(--bg)}
+.header-actions .theme-switch:active,.header-actions .share:active{transform:scale(.91)}
+.header-actions .share-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.header-actions .share svg,.theme-icons svg{width:20px;height:20px;stroke-width:1.7}
+.theme-icons{display:block;position:relative;width:22px;height:22px}
+.theme-icons svg{position:absolute;inset:1px;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s;transform-origin:center}
+.sun-icon{opacity:1;transform:rotate(0) scale(1)}
+.moon-icon{opacity:0;transform:rotate(-70deg) scale(.3)}
+body[data-theme=dark] .sun-icon{opacity:0;transform:rotate(70deg) scale(.3)}
+body[data-theme=dark] .moon-icon{opacity:1;transform:rotate(0) scale(1)}
+@media(max-width:600px){.header-actions{gap:7px}.header-actions .theme-switch,.header-actions .share{width:42px;height:42px;min-width:42px}}
+/* Deep-space, with soft atmospheric depth and non-repeating stars. */
+#night-sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1;background:radial-gradient(ellipse at 12% 20%,#33418a23 0%,transparent 46%),radial-gradient(ellipse at 87% 56%,#52266420,transparent 49%),radial-gradient(ellipse at 45% 86%,#32497026,transparent 58%)}
+.sky-star{position:absolute;left:var(--x);top:var(--y);width:var(--sz);height:var(--sz);border-radius:50%;background:var(--star-color);opacity:var(--alpha)}
+.sky-star.bright-star{box-shadow:0 0 5px 1px #becfff22}
+.sky-star.twinkle{animation:star-shine var(--twinkle-duration,2.4s) ease-in-out both}
+.sky-star.bright-star::before,.sky-star.bright-star::after{content:'';position:absolute;left:50%;top:50%;width:1px;height:12px;background:linear-gradient(transparent,#dceaffaa,transparent);opacity:0;transform:translate(-50%,-50%) scale(.4)}
+.sky-star.bright-star::after{width:12px;height:1px;background:linear-gradient(90deg,transparent,#dceaffaa,transparent)}
+.sky-star.bright-star.twinkle::before,.sky-star.bright-star.twinkle::after{animation:star-cross var(--twinkle-duration,2.4s) ease-in-out both}
+@keyframes star-shine{0%,100%{opacity:var(--alpha);transform:scale(1);filter:none}48%{opacity:.96;transform:scale(1.55);filter:none}}
+@keyframes star-cross{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.45)}48%{opacity:.8;transform:translate(-50%,-50%) scale(1)}}
+.meteor{position:absolute;width:var(--meteor-length,90px);height:1px;background:linear-gradient(90deg,transparent,#a5c2ff30 40%,#b9d3ff90 85%,#fff 100%);filter:drop-shadow(0 0 2px #bcd8ff);border-radius:100%;animation:shoot-star var(--meteor-time,1.4s) cubic-bezier(.24,.48,.35,.9) both;transform-origin:right center}
+.meteor::after{content:'';position:absolute;right:0;top:50%;width:2px;height:2px;border-radius:50%;background:white;transform:translateY(-50%);box-shadow:0 0 5px 1px #d5e9ff}
+@keyframes shoot-star{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--meteor-angle,37deg))}18%{opacity:.75}48%{opacity:.92}100%{opacity:0;transform:translate3d(var(--meteor-x,190px),var(--meteor-y,145px),0) rotate(var(--meteor-angle,37deg))}}
+@media(prefers-reduced-motion:reduce){.meteor{display:none}.sky-star.twinkle{animation:none}}
+/* Reveal from the ticket silhouette, following its actual rounded and notched perimeter. */
+
+body[data-theme=dark] .header-actions .theme-switch:hover,body[data-theme=dark] .header-actions .share:hover{background:var(--ink2);color:var(--bg)}
+
+/* Header: independently aligned brand, centered navigation and matched actions. */
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(10px,1.6vw,22px);padding:16px 0;min-height:84px}
+header .brand{grid-column:1;grid-row:1;justify-self:start;justify-content:flex-start;min-width:0;max-width:100%;gap:8px;line-height:1.15}
+header .brand svg,header .brand img{flex:none}
+header nav{grid-column:2;grid-row:1;justify-self:center;display:flex;justify-content:center;align-items:center;gap:clamp(12px,2vw,26px);margin:0}
+header nav a{white-space:nowrap;line-height:1.3}
+header .header-actions{grid-column:3;grid-row:1;justify-self:end;margin:0}
+@media(max-width:700px){header{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;min-height:0;padding:13px 0 14px}header .brand{grid-column:1;grid-row:1}header .header-actions{grid-column:2;grid-row:1}header nav{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:center;gap:clamp(12px,4.5vw,26px);padding-top:3px}}
+
+/* Both backdrops are pinned to the screen, never to scrollable content. */
+body{isolation:isolate;background-attachment:fixed}
+body::before{display:none!important}
+#app{position:relative;z-index:0}
+#day-sky,#night-sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#day-sky{background:url("data:image/svg+xml,%3Csvg width='22' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='6' y='5' width='10' height='14' rx='4' fill='%23e3cdd9' fill-opacity='.42' transform='rotate(-16 11 12)'/%3E%3C/svg%3E");mask-image:linear-gradient(100deg,black,#0007,black)}
+body[data-theme=dark] #day-sky,body[data-pattern=Plain] #day-sky{display:none}
+body[data-pattern=Dots] #day-sky{background:radial-gradient(var(--ink2) 1px,transparent 1.2px) 0 0/16px 16px;opacity:.17;mask-image:none}
+body[data-pattern=Grid] #day-sky{background:linear-gradient(var(--ink2) 1px,transparent 1px),linear-gradient(90deg,var(--ink2) 1px,transparent 1px);background-size:25px 25px;opacity:.11;mask-image:none}
+/* Match the exact button centers; do not let the earlier flex rules offset either icon. */
+.header-actions .theme-switch,.header-actions .share{place-content:center;place-items:center;justify-content:center;align-content:center;align-items:center;box-sizing:border-box;margin:0;vertical-align:middle}
+.header-actions .share svg,.theme-switch .theme-icons{position:absolute;inset:0;margin:auto;display:block;flex:none}
+/* Independently timed and staggered glints are visible even near the poster edges. */
+.sky-star.sparkling{animation:visible-sparkle var(--twinkle-duration,5s) var(--twinkle-delay,-2s) ease-in-out infinite}
+.sky-star.bright-star.sparkling::before,.sky-star.bright-star.sparkling::after{animation:visible-cross var(--twinkle-duration,5s) var(--twinkle-delay,-2s) ease-in-out infinite}
+@keyframes visible-sparkle{0%,100%{opacity:var(--alpha);transform:scale(1);filter:none}15%{opacity:var(--alpha);transform:scale(1)}31%{opacity:1;transform:scale(1.55);filter:none}49%,80%{opacity:var(--alpha);transform:scale(1);filter:none}}
+@keyframes visible-cross{0%,15%,49%,100%{opacity:0;transform:translate(-50%,-50%) scale(.3)}31%{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.sky-star.sparkling,.sky-star.sparkling::before,.sky-star.sparkling::after{animation:none!important}}
+.noanim .sky-star::before,.noanim .sky-star::after,.preview .sky-star::before,.preview .sky-star::after{animation:none!important}
+
+/* Stationary composited backdrops: large viewport units avoid mobile toolbar resize drift. */
+body{background-attachment:scroll}
+#day-sky,#night-sky{position:fixed;top:0;left:0;right:auto;bottom:auto;width:100%;height:100vh;height:100lvh;contain:paint;transform:translateZ(0);backface-visibility:hidden}
+.poster>.poster-art{transform:none!important;will-change:auto}
+.ticket{transform:none!important}
+body{isolation:isolate}
+.backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+#app{position:relative;z-index:2}
+#day-layer #day-sky,#night-layer #night-sky{position:absolute;inset:0;z-index:0;width:100%;height:100vh;height:100lvh;transform:none}
+body:not([data-pattern=Plain]) #day-layer #day-sky{display:block}
+.ticket{filter:none}
+.ticket[style*="clip-path"] .poster,.ticket[style*="clip-path"] .stub{mask:none;-webkit-mask:none}
+body:not(.noanim) .stub,body:not(.noanim) .cta,body:not(.noanim) .brand,body:not(.noanim) nav,body:not(.noanim) .clock,body:not(.noanim) section,body:not(.noanim) footer{transition:background-color .48s ease,color .48s ease,box-shadow .48s ease,transform .25s ease}
+
+.backdrop{transition:none!important;animation:none!important;isolation:isolate;backface-visibility:hidden}
+#day-layer,#night-layer{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+body[data-theme=dark] #day-layer #day-sky{display:block}
+body[data-pattern=Plain] #day-layer #day-sky{display:none}
+
+#app{z-index:3}
+
+/* Hold each label at its prior colour until the expanding edge reaches it. */
+#app .wave-ink{color:var(--held-ink,var(--ink2));transition-property:transform,opacity!important}
+#app .wave-ink time,#app .wave-ink summary::after{color:inherit}
+#app .word-wipe{background-image:var(--sweep-gradient);background-repeat:no-repeat;background-size:100% 200%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+
+header .brand{position:relative}
+.sky-plane{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.backdrop.moving,.backdrop.moving>.sky-plane{will-change:transform}
+#app header .brand svg.wave-ink{color:var(--held-ink,var(--ink2))}
+
+/* Theme switch only */
+.header-actions button.theme-switch{
+ -webkit-tap-highlight-color:transparent;
+ touch-action:manipulation;
+ transition:color .418s ease-in-out,transform .22s cubic-bezier(.25,.65,.32,1);
+}
+body[data-theme] .header-actions button.theme-switch:is(:hover,:focus,:active){
+ background:transparent;color:var(--ink2);box-shadow:none;
+}
+.header-actions button.theme-switch:active{transform:scale(.985)}
+.header-actions button.theme-switch:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.theme-switch .theme-icons svg{
+ pointer-events:none;
+ transition:transform .506s cubic-bezier(.37,0,.28,1),opacity .374s ease-in-out;
+}
+.theme-switch .theme-icons .moon-icon{transform:rotate(-36deg) scale(.76)}
+body[data-theme=dark] .theme-switch .theme-icons .sun-icon{transform:rotate(36deg) scale(.76)}
+body[data-theme=dark] .theme-switch .theme-icons .moon-icon{transform:rotate(0) scale(1)}
+
+/* Keep the two sky layers outside the only scrolling surface. */
+html,body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:smooth;scroll-padding-top:32px;-webkit-overflow-scrolling:touch}
+#day-layer,#night-layer{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100lvh;pointer-events:none}
+#day-layer .sky-plane,#night-layer .sky-plane{inset:0;overflow:hidden}
+@media(prefers-reduced-motion:reduce){#app{scroll-behavior:auto}}
+
+#payTicket{max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+#payTicket{width:min(94%,510px);padding:clamp(16px,4vw,28px)}
+#payTicket h2{margin:12px 0 0;font-size:36px}
+#upiPanel{border-top:1px dashed currentColor;padding:15px 0;overflow-wrap:anywhere}
+.upiHead,.upiBody{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.upiHead span{font:12px monospace}.upiBody{margin:14px 0;justify-content:start}
+#paymentQr{width:min(46%,192px);height:auto;flex:none;display:block;background:white;border-radius:8px;image-rendering:pixelated}
+#vpa{font-size:14px;user-select:all;margin:4px 0}#notifyHost{text-decoration:underline;text-underline-offset:3px;font-weight:bold;font-size:14px}
+#booking #scanHint,#booking #verifyNote{font-size:14px;line-height:1.45;margin:12px 0}
+#booking #upiOpen[aria-disabled=true]{opacity:.75;pointer-events:none}
+#booking #upiPanel:not([hidden])~#pay{background:transparent;color:inherit;border:1px solid;box-shadow:none}
+@media(max-width:420px){.upiBody{flex-direction:column;text-align:center;gap:8px}#paymentQr{width:180px}.upiHead{flex-wrap:wrap}}
+#booking{--cut:12px;padding:0;max-height:92dvh;overflow:auto;width:min(92%,460px);background:transparent;color:var(--ink2);overscroll-behavior:contain;border-radius:20px;scrollbar-width:none}
+body[data-theme=dark] #booking{background:transparent}
+.payTop,.payBody{padding:22px 26px;overflow-wrap:anywhere}
+.payTop{background:var(--stub);color:var(--paperText);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;mask:radial-gradient(circle at left bottom,transparent 11px,#000 12px) left/51% 100% no-repeat,radial-gradient(circle at right bottom,transparent 11px,#000 12px) right/51% 100% no-repeat}
+.payTop .micro{text-align:center;font-size:12px}.payTop button{padding:5px 0;font:inherit;font-size:14px}
+#payClose{width:34px;height:34px;border:1px solid currentColor;border-radius:50%;font:22px/1 Arial;padding:0}
+#payTitle,.paySummary{grid-column:1/-1}
+#payTitle{font:normal 36px/1.03 var(--head);margin:9px 0 0;letter-spacing:-.02em;color:inherit}
+.paySummary{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#payAmount{font:bold 25px var(--body);color:var(--ink2)}
+.payBody{background:var(--paper);border-top:2px dashed color-mix(in srgb,var(--ink2),transparent 65%);mask:radial-gradient(circle at left top,transparent 11px,#000 12px) left/51% 100% no-repeat,radial-gradient(circle at right top,transparent 11px,#000 12px) right/51% 100% no-repeat}
+.payTo{font-size:15px}#payAddress{font:13px monospace;margin-top:4px;user-select:all}
+#appChoices{display:grid;gap:8px;margin:16px 0 12px}
+#appChoices a{display:flex;gap:12px;align-items:center;min-height:54px;padding:9px 13px;border:1px solid color-mix(in srgb,currentColor,transparent 78%);border-radius:13px;font:700 16px var(--body);text-align:left;background:color-mix(in srgb,currentColor 4%,transparent);transition:background .2s,transform .2s}
+#appChoices a:after{content:'↗';margin-left:auto;font-size:17px}
+#appChoices a:active{transform:scale(.98)}
+#appChoices a:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.appMark{width:34px;height:34px;display:grid;place-items:center;background:var(--stub);color:var(--paperText);font:bold 20px Arial;border-radius:50%}
+[data-provider=gpay] .appMark{background:white;color:#225fc3}
+[data-provider=phonepe] .appMark{background:#6025ac;color:white}
+[data-provider=paytm] .appMark{background:#e4f6ff;color:#04367a;font-size:13px}
+#payTicket #appFeedback{font-size:14px;line-height:1.45;color:inherit;margin:12px 0}
+#payConfirm{font-size:14px;font-weight:bold;text-decoration:underline;text-underline-offset:3px}
+.payEnd{display:grid;gap:10px;border-top:1px dashed currentColor;padding-top:14px;margin-top:16px;font:12px monospace}
+#payConfirm{font-family:var(--body)}
+@media(max-width:420px){.payTop,.payBody{padding:17px 19px}#payTitle{font-size:31px}#appChoices a{min-height:49px;padding:7px 10px}}
+
+#booking .payTop{display:block}
+#booking .payTop .micro{text-align:left;color:inherit}
+#booking .payTop h2{font-size:38px;margin:12px 0 0;color:inherit}
+#booking .payTop p{margin:6px 0 0;color:inherit}
+#booking .payTop .close{border-color:currentColor;font:23px/1 Arial}
+#booking .payBody>.row:first-child{margin-top:0}
+.checkoutTop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:16px}
+.checkoutTop .micro{text-align:center;font-size:12px}
+#payTicket{overflow-wrap:anywhere}
+#payBack{font:inherit;font-size:14px;min-height:40px}
+.vpaLine{display:flex;align-items:center;gap:3px}
+.copyID{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;color:inherit}
+.copyID:active{transform:scale(.92)}
+.copyFeedback{font-size:13px;font-weight:bold}
+.upiBody>div{min-width:0}
+#paymentQr[hidden]{display:none}
+@media(max-width:420px){.upiBody .vpaLine{justify-content:center}}
+#guestForm label{display:block;font:700 14px var(--body)}
+#guestForm input{display:block;width:100%;min-width:0;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:11px;background:transparent;color:inherit;padding:12px;margin:6px 0 14px;font:16px var(--body)}
+#guestForm input::placeholder{color:inherit;opacity:.6}
+.guestRow{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px}
+.guestRow label{min-width:0}
+#booking #dataNote,#guestError{font-size:13px;line-height:1.45;margin:0 0 12px;color:inherit}
+#guestError:empty{display:none}
+#guestError{font-weight:bold}
+#upiOpen:disabled{opacity:.65}
+.qrBlock{display:flex;align-items:center;gap:16px;padding:14px 0;border-block:1px dashed currentColor;margin-bottom:16px}
+.qrBlock #paymentQr{width:min(44%,180px);border-radius:6px}
+.payTo{min-width:0}.payTo strong,#scanHint{display:block}
+#scanHint{margin-bottom:8px}
+#appChoices a .appMark{width:44px;height:36px;border-radius:9px;flex:none;background:white;display:grid;place-items:center}
+.appMark img{display:block;width:29px;height:29px;object-fit:contain}
+[data-provider=paytm] .appMark img{width:39px}
+#appChoices a{width:100%;justify-content:flex-start}
+#payTicket .copyID{padding:0;flex:none}
+#payTicket #payAddress{margin:0;min-width:0}
+@media(max-width:470px){.qrBlock{flex-direction:column;gap:10px;text-align:center}.qrBlock #paymentQr{width:174px}.qrBlock .vpaLine{justify-content:center}}
+
+#guestRows .guestRow[hidden],#booking [hidden]{display:none!important}
+#payTicket #scanHint{color:inherit;font-size:13px;opacity:.87;margin:0 0 4px}
+#payTicket #payTitle{margin:0}
+#payTicket .checkoutTop{gap:7px;margin-bottom:10px}
+#payTicket .qrBlock{padding:10px 0;margin-bottom:12px}
+#payTicket .copyFeedback{min-height:17px}
+#payTicket #appChoices{margin-top:10px}
+@media(max-width:470px){#payTicket .qrBlock{gap:6px}#payTicket .qrBlock #paymentQr{width:160px}}
+
+#upiHelp[hidden]{display:none}
+#androidPicker{display:inline-block;font-size:14px;font-weight:700;padding:10px 0;text-decoration:underline;text-underline-offset:3px}
+#appChoices a:focus-visible,#androidPicker:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#booking.rounded .payTop,#booking.rounded .payBody{mask:none;border:0}
+#booking,#payTicket{font-family:var(--body);overflow-wrap:anywhere}
+#booking .payTop h2,#payTitle{font-family:var(--head)}
+#payTicket [hidden]{display:none!important}
+#payTicket #paymentQr{max-width:48%}
+#payTicket .payTo{flex:1}
+#booking .cta{white-space:normal;height:auto;min-height:54px}
+@media(max-width:470px){#payTicket #paymentQr{max-width:100%}}
+
+/* Personalised checkout note, using the existing card theme. */
+#payTicket #checkoutNote{white-space:pre-line;font-size:15px;line-height:1.55;margin:0 0 12px;color:inherit;overflow-wrap:anywhere}
+#payTicket #checkoutNote:last-child{margin-bottom:0}
+
+/* Full-width WhatsApp CTA in the existing checkout card. */
+#payTicket #waHint{font-family:var(--body);font-size:13px;line-height:1.45;margin:0;color:inherit}
+#payTicket #payConfirm{display:flex;align-items:center;justify-content:center;min-height:52px;padding:12px 16px;border-radius:12px;background:#08783e;color:#fff;text-decoration:none;text-align:center;font-size:15px;font-weight:700;line-height:1.35;box-shadow:0 3px #04592d;transition:filter .15s,transform .15s}
+#payTicket #payConfirm:hover{filter:brightness(1.08)}
+#payTicket #payConfirm:active{transform:translateY(2px)}
+#payTicket #payConfirm:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* Transparent payment handoff: display the recipient and explain the action. */
+#payTicket #waContact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 12px;font-family:var(--body);font-size:13px;line-height:1.5;color:inherit}
+#payTicket #waNumber{white-space:nowrap;font-variant-numeric:tabular-nums}
+#payTicket #waTrust{font-family:var(--body);font-size:12px;line-height:1.5;margin:2px 0 0;text-align:center;color:inherit;opacity:.94}
+#payTicket #payConfirm[aria-describedby="waContact waTrust"]::after{content:"↗";margin-left:10px;font-size:17px}
+
+/* Independent, movable image/link stickers. No public edit handles. */
+.sticker-region{position:relative}
+.page-sticker{position:absolute;line-height:1;z-index:4;isolation:isolate;container-type:inline-size}
+.page-sticker>img,.page-sticker .sticker-link>img,.poster .page-sticker img{display:block;position:static;width:100%;height:auto;inset:auto;object-fit:contain;rotate:none}
+.sticker-link{display:block;color:inherit;text-decoration:none;cursor:pointer;border-radius:12%;-webkit-tap-highlight-color:transparent}
+.sticker-link:focus-visible{outline:3px solid white;outline-offset:4px;box-shadow:0 0 0 7px #173ebf}
+.sticker-link:hover{filter:brightness(1.06) drop-shadow(0 3px 3px #0003)}
+.instagram-sticker{display:grid;width:100%;aspect-ratio:1;place-items:center;border:0.055em solid white;border-radius:27%;background:radial-gradient(circle at 26% 105%,#ffdc80 0%,#ffb33b 25%,#ed477e 54%,#a433b9 76%,#5251d5 100%);box-shadow:0 4px 7px #16143755;box-sizing:border-box;position:relative;overflow:hidden}
+.instagram-camera{display:block;position:relative;width:64%;aspect-ratio:1;border:0.047em solid white;border-radius:28%;box-sizing:border-box}
+.instagram-camera:before{content:'';position:absolute;width:46%;height:46%;left:50%;top:50%;transform:translate(-50%,-50%);border:0.045em solid white;border-radius:50%;box-sizing:border-box}
+.instagram-camera:after{content:'';position:absolute;width:12%;height:12%;top:12%;right:12%;border-radius:50%;background:white}
+.page-sticker .instagram-sticker{font-size:87cqw}
+.preview .page-sticker.editable-sticker{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:8;outline:1.5px dashed #fff;outline-offset:2px;box-shadow:0 0 0 2px #173ebf80}
+.preview .page-sticker.editable-sticker:active{cursor:grabbing;z-index:10}
+.preview .page-sticker.editable-sticker img,.preview .page-sticker.editable-sticker .instagram-sticker{pointer-events:none;-webkit-user-drag:none}
