@@ -1,7 +1,7 @@
 const get=id=>document.getElementById(id),make=(t,v)=>{let e=document.createElement(t);if(v!=null)e.textContent=v;return e};
 const fonts=['Display','DM','Grotesk','Editorial','Hand','Georgia','Arial'];
 const groups=[
- ['Event details',['brand','Brand'],['logo','Logo','file'],['page','Browser tab title'],['title','Event name'],['tag','Tagline'],['date','Event date','date'],['start','Start time · India','time'],['end','End time · India','time'],['doors','Doors open message'],['city','Poster location'],['venue','Venue'],['area','City and state'],['count','Show countdown'],['countText','Countdown label']],
+ ['Event details',['brand','Brand'],['logo','Logo','file'],['page','Browser tab title'],['title','Event name'],['tag','Tagline'],['date','Event date','date'],['start','Start time · India','time'],['end','End time · India','time'],['dateDisplay','Date displayed on ticket (optional)'],['timeDisplay','Time displayed on ticket (optional)'],['doors','Doors open message'],['city','Poster location'],['venue','Venue'],['area','City and state'],['count','Show countdown'],['countText','Countdown label']],
  ['Design & fonts',['layout','Layout',['Ticket','Card','Vertical']],['pattern','Background pattern',['Paper','Grid','Dots','Plain']],['background','Page background'],['ink','Page text'],['stub','Details background'],['stubText','Details text'],['accent','Buttons and icons'],['buttonText','Button text'],['titleColor','Poster text'],['posterFont','Poster font',fonts],['headFont','Section font',fonts],['bodyFont','Body font',fonts],['size','Poster title width %',[45,100]],['headingSize','Heading size %',[65,115]],['animate','Enable animation'],['roll','Roll headings once']],
  ['Artwork & sticker',['art','Poster artwork','file'],['alt','Image description'],['sticker','Sticker style',['Headphones','Emoji','Upload','None']],['emoji','Emoji or symbol'],['custom','Your sticker','file'],['width','Sticker size %',[6,75]],['x','Left to right %',[0,100]],['y','Top to bottom %',[0,100]],['angle','Rotation in degrees',[-180,180]],['stickerLink','Optional HTTPS link','url']],
  ['Stickers & links'],
@@ -22,6 +22,7 @@ const groups=[
  ['Schedule',['showSchedule','Show section on page'],['navShowSchedule','Show in header'],['navSchedule','Navigation'],['schedule','Heading'],['agenda','Schedule','list']],
  ['FAQs',['showFaq','Show section on page'],['navShowFaq','Show in header'],['navFaq','Navigation'],['faq','Heading'],['faqs','Questions','list']],
  ['Light & dark mode',['defaultTheme','Default visitor theme',['System','Light','Dark']],['allowThemeSwitch','Let visitors switch theme'],['themeMotion','Animate theme changes from the ticket'],['darkBackground','Dark page background'],['darkInk','Dark page text'],['darkStub','Dark ticket details'],['darkStubText','Dark ticket text'],['darkAccent','Dark buttons and icons'],['darkButtonText','Dark button text'],['darkTitleColor','Dark mode poster text']],
+ ['Event slots'],
  ['Page order & sharing',['order','Section order',['About • Schedule • FAQs','About • FAQs • Schedule','Schedule • About • FAQs','Schedule • FAQs • About','FAQs • Schedule • About','FAQs • About • Schedule']],['footer','Footer'],['share','Share button'],['shareNote','Sharing message'],['copy','Copy button']]
 ];
 let data,records={},dirty=false,delay,busy=false,editCount=0;
@@ -141,6 +142,7 @@ function draw(open=0){
  groups.forEach(([name,...spec],idx)=>{
  const d=make('details');d.dataset.group=name;d.open=idx===open;d.append(make('summary',name));root.append(d);
  if(name==='Stickers & links'){drawStickerManager(d);return}
+ if(name==='Event slots'){drawEventSlots(d);return}
  if(name==='Booking card'||name==='Checkout card'){
   const b=make('button','Preview this card'),end=make('button','View event');
   b.onclick=()=>{cardView=name;preview();if(matchMedia('(max-width:840px)').matches&&!document.body.classList.contains('view'))get('toggle').click()};
@@ -154,7 +156,7 @@ function draw(open=0){
  if(name==='Ticket slogan')d.append(make('small','This text appears beneath the ticket barcode. Type your own, choose an idea below, or leave it blank to hide the message.'));
  let appearance=null;
  if(name==='Checkout card'){
-  d.append(make('small','Available placeholders: [Name], [Amount] (number only), [Event], [Quantity], [Reference], [Payment Note], [Brand], [Ticket Label]. Payment methods below are independent.'));
+  d.append(make('small','Available placeholders: [Name], [Amount] (number only), [Event], [Quantity], [Reference], [Payment Note], [Brand], [Ticket Label], [Slot]. Payment methods below are independent.'));
   appearance=make('details');appearance.className='checkout-appearance';appearance.append(make('summary','Appearance'));
  }
  for(const [k,label,kind] of spec){
@@ -188,6 +190,8 @@ function draw(open=0){
  if(input.type==='checkbox'){input.checked=v;l.prepend(input)}else{input.value=v;l.append(input)}
  if(kind==='number'){input.min=0;input.max=1000000}
  if(k==='paymentMemo')input.maxLength=80;
+ if(k==='dateDisplay'){input.maxLength=120;input.placeholder='e.g. 2nd & 3rd Jan 2027'}
+ if(k==='timeDisplay'){input.maxLength=100;input.placeholder='Leave blank for automatic time'}
  if(k==='serial'){
   input.placeholder='Type your own welcome message';
   const ideas=make('div');ideas.className='slogan-options';
@@ -217,6 +221,8 @@ get('login').onsubmit=async e=>{e.preventDefault();try{await api('login',{passwo
 async function save(slot){
  if(busy)return;
  if(!data.title.trim()||!data.start||!data.end||!data.date||!Number.isInteger(data.price)||data.price<0||data.price>1000000)return message('Check event name, date, time and price.',true);
+ if(!Array.isArray(data.eventSlots)||data.eventSlots.length>100||!data.eventSlots.every(validEventSlot)||new Set(data.eventSlots.map(s=>s.id)).size!==data.eventSlots.length||new Set(data.eventSlots.map(s=>s.date+'|'+s.start+'|'+s.end)).size!==data.eventSlots.length)return message('Check each session date and its start/end time. Duplicate slots are not allowed.',true);
+ if(data.eventSlots.length&&(!data.upiEnabled||!validUpi(data))&&!data.closed&&slot==='live')return message('Enable your existing UPI booking form before publishing slots. Hosted links cannot record the selected slot.',true);
  if(data.stickerLink.trim()&&!safeStickerLink(data.stickerLink))return message('Use a full HTTPS link for the original sticker.',true);
  for(const s of data.stickers)if(s.link.trim()&&!safeStickerLink(s.link))return message('Use a full HTTPS link for '+s.label+'.',true);
  if(new TextEncoder().encode(JSON.stringify({data,revision:0})).length>1499000)return message('Images are too large in total. Remove or replace some images before saving.',true);
@@ -273,6 +279,7 @@ async function guestPage(){
    const item=make('details'),head=make('summary'),body=make('article'),del=make('button','Delete entry'),toggle=make('button',paid?'Move to pending':'Mark as paid');
    head.append(make('b',people[0].name),make('span',amount));
    body.append(make('b',r.event),make('div','Booking '+r.ref),make('div','Submitted '+dateIST(r.created)),make('div',paid?'Marked paid '+dateIST(r.paidAt):'Payment pending verification'),make('div','Phone '+r.phone),make('div','Email '+(r.email||'—')));
+   if(r.slotDate&&r.slotStart&&r.slotEnd)body.append(make('div','Session: '+formatEventSlot({date:r.slotDate,start:r.slotStart,end:r.slotEnd})));
    people.forEach((g,i)=>body.append(make('div',(i+1)+'. '+g.name+' · Age '+g.age)));
    toggle.className='primary';
    for(const action of [toggle,del])action.onclick=async()=>{
@@ -295,3 +302,30 @@ get('pendingTab').onclick=()=>switchList(false);
 get('moreGuests').onclick=guestPage;
 get('doneGuests').onclick=()=>get('guestDialog').close();
 get('guestDialog').onclose=()=>{listVersion++;get('guestItems').replaceChildren()};
+
+function drawEventSlots(group){
+ const box=make('div');group.append(box);
+ const render=()=>{
+  box.replaceChildren();
+  box.append(make('small','Add individual dates and time slots. Blank list keeps your current single-date booking. The ticket date text in Event details may be customized independently. The countdown follows the next open session. Each booking selects one slot for all guests.'));
+  const add=make('button','+ Add date / time slot');add.type='button';add.className='primary';add.disabled=data.eventSlots.length>=100;
+  add.onclick=()=>{
+   const prev=data.eventSlots.at(-1),nextDate=prev&&validEventDate(prev.date)?new Date(Date.parse(prev.date+'T12:00:00Z')+86400000).toISOString().slice(0,10):data.date;
+   data.eventSlots.push({id:crypto.randomUUID(),date:nextDate,start:prev?.start||data.start,end:prev?.end||data.end,enabled:true});change();render();
+  };
+  box.append(add);
+  for(const [i,s] of data.eventSlots.entries()){
+   const item=make('div');item.className='item slot-editor';
+   const title=make('b','Slot '+(i+1));item.append(title);
+   for(const [k,label,type] of [['date','Date','date'],['start','Starts (India time)','time'],['end','Ends (India time)','time'],['enabled','Open for booking','checkbox']]){
+    const l=make('label',label),f=make('input');f.type=type;f.id='session-'+s.id+'-'+k;l.htmlFor=f.id;
+    if(type==='checkbox'){f.checked=s.enabled;l.prepend(f)}else{f.value=s[k];l.append(f)}
+    f.oninput=()=>{s[k]=type==='checkbox'?f.checked:f.value;change()};
+    item.append(l);
+   }
+   const remove=make('button','Remove slot');remove.type='button';remove.onclick=()=>{if(confirm('Remove this slot from future bookings? Existing bookings will keep their original session.')){data.eventSlots.splice(i,1);change();render()}};
+   item.append(remove);box.append(item);
+  }
+ };
+ render();
+}
