@@ -336,18 +336,19 @@ function displayWhatsAppNumber(value){
  const digits=String(value||'').replace(/\D/g,'');
  return /^91\d{10}$/.test(digits)?'+91 '+digits.slice(2,7)+' '+digits.slice(7):digits?'+'+digits:'';
 }
-function personalizedCheckoutNote(c,name,total,quantity,reference){
+function personalizedCheckoutNote(c,name,total,quantity,reference,slot){
  const fallback='Hey [Name]! We’ve received your registration ✨\n\nTo complete your booking, pay ₹[Amount] using the UPI details below. When paying, please write "[Payment Note]" in the payment note/message.';
  const template=!c.checkoutShowWhatsApp&&c.whatsAppPaymentNote===defaults.whatsAppPaymentNote?fallback:c.whatsAppPaymentNote;
- return formatCheckoutText(template,c,{name,amount:total,quantity,reference});
+ return formatCheckoutText(template,c,{name,amount:total,quantity,reference,slot});
 }
-function upiRequest(c,n,demo,guestName){
+function upiRequest(c,n,demo,guestName,slot){
  const ref='RE'+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
  const total=(c.price*n).toFixed(2);
  const params={pa:c.upiId.trim(),pn:c.upiName.trim(),tr:ref,tn:String(c.paymentMemo||'Tickets '+ref).trim().slice(0,80),am:total,cu:'INR'};
  if(c.upiMcc)params.mc=c.upiMcc;
  const uri=demo?'DEMO ONLY - No payment - INR '+total+' - '+ref:'upi://pay?'+Object.entries(params).map(([key,value])=>key+'='+encodeURIComponent(value)).join('&');
- const note=formatCheckoutText(c.whatsAppDraft,c,{name:guestName,amount:c.price*n,quantity:n,reference:ref});
+ let note=formatCheckoutText(c.whatsAppDraft,c,{name:guestName,amount:c.price*n,quantity:n,reference:ref,slot});
+ if(slot&&!String(c.whatsAppDraft).includes('[Slot]'))note+='\n\nSession: '+formatEventSlot(slot);
  return {ref,uri,contact:demo?'':'https://wa.me/'+c.upiPhone.replace(/\D/g,'')+'?text='+encodeURIComponent(note)};
 }
 function paymentAppLink(uri,provider,android){
@@ -398,12 +399,22 @@ function render(data,cardView=""){
  else if(holder.hasChildNodes())linkSticker(holder,c.stickerLink,'Open sticker link');
  const day=new Date(c.date+'T12:00:00Z'),date=day.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}),weekday=day.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'});
  function hour(s){let [h,m]=s.split(':');return (+h%12||12)+(m==='00'?'':':'+m)+(+h>=12?' PM':' AM')}
- put('.bottom span',c.city);put('.bottom span:last-child',date);
+ const configuredSlots=c.eventSlots.filter(validEventSlot),hasSlots=c.eventSlots.length>0;
+ const displaySlots=configuredSlots.filter(s=>s.enabled).sort((a,b)=>eventSlotStart(a)-eventSlotStart(b)),availableSlots=preview?configuredSlots.slice().sort((a,b)=>eventSlotStart(a)-eventSlotStart(b)):activeEventSlots(c);
+ const shownDates=displaySlots.length?displaySlots:configuredSlots;
+ const dateLabel=c.dateDisplay.trim()||(hasSlots?slotDateSummary(shownDates)||date:date);
+ const oneDate=!hasSlots||new Set(shownDates.map(s=>s.date)).size===1;
+ const dateSub=hasSlots&&shownDates.length?(oneDate?new Date(shownDates[0].date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'}):''):weekday;
+ const times=[...new Set(shownDates.map(s=>s.start+'|'+s.end))];
+ const timeLabel=c.timeDisplay.trim()||(hasSlots?(times.length===1?hour(shownDates[0].start)+' – '+hour(shownDates[0].end)+(shownDates[0].end<shownDates[0].start?' (+1 day)':''):'Choose a time slot'):hour(c.start)+' – '+hour(c.end));
+ const noSlots=hasSlots&&!availableSlots.length;
+ put('.bottom span',c.city);put('.bottom span:last-child',dateLabel);
+ if(hasSlots||c.dateDisplay.trim())poster.classList.add('custom-dates');
  const live=/^https:\/\//i.test(c.link);
  const upi=c.upiEnabled===true&&validUpi(c)&&!c.closed;
  const sample=preview||window.upiSample===true;
  $('.stub>.micro').firstChild.textContent=c.pass+(live||upi||c.closed?'':' · Demo');
- const facts=[[date,weekday],[hour(c.start)+' – '+hour(c.end),c.doors],[c.venue,c.area]];
+ const facts=[[dateLabel,c.dateDisplay.trim()&&!hasSlots?'':dateSub],[timeLabel,c.doors],[c.venue,c.area]];
  all('.fact div').forEach((a,i)=>a.replaceChildren(facts[i][0],el('span',facts[i][1])));
  const money=n=>'₹'+Number(n).toLocaleString('en-IN');
  $('.price>div').replaceChildren(money(c.price),el('small',c.unit));
@@ -411,7 +422,7 @@ function render(data,cardView=""){
  $('footer').firstChild.textContent=c.footer+(live||upi||c.closed?'':' · Demo event');
  put('.clock span',c.countText);$('.clock').hidden=!c.count;
  clearInterval(tick);
- const target=Date.parse(c.date+'T'+c.start+':00+05:30');
+ const legacyTarget=Date.parse(c.date+'T'+c.start+':00+05:30');
  const groups=all('.clock b'),timer=$('.clock strong'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const widths=[2,2,2,2];
  function face(char,mode=''){const node=el('span',char);node.className='digit-face'+(mode?' '+mode:'');return node}
@@ -431,8 +442,9 @@ function render(data,cardView=""){
   });
  }
  function clock(){
+  const target=hasSlots?displaySlots.map(eventSlotStart).find(t=>t>Date.now()):legacyTarget;
   const t=Math.max(0,Math.floor((target-Date.now())/1000));
-  if(!Number.isFinite(t)||!t){$('.clock').hidden=true;return}
+  if(!Number.isFinite(t)||!t||!c.count){$('.clock').hidden=true;return} $('.clock').hidden=false;
   const values=[Math.floor(t/86400)%10000,Math.floor(t/3600)%24,Math.floor(t/60)%60,t%60];
   timer.setAttribute('aria-label',values.map((v,i)=>v+' '+['days','hours','minutes','seconds'][i]).join(', '));
   values.forEach((value,i)=>{
@@ -449,7 +461,7 @@ function render(data,cardView=""){
  const box=$('#'+id+' div');box.replaceChildren();
  for(const [a,b] of c[key]){const w=el(wrapper,'');w.append(el(first,a),el(id==='faq'?'p':'span',b));box.append(w)}}
  renderExtraStickers(app,c);
- put('#booking h2',c.bookingTitle||c.title);put('#booking .micro',c.bookingPass||c.pass);put('#booking p',c.bookingInfo||date+' · '+c.venue+', '+c.area);
+ put('#booking h2',c.bookingTitle||c.title);put('#booking .micro',c.bookingPass||c.pass);put('#booking p',c.bookingInfo||dateLabel+' · '+c.venue+', '+c.area);
  const counter=$('.counter');counter.hidden=live&&!upi;counter.parentElement.firstChild.textContent=money(c.price)+' '+c.unit;$('.total').hidden=live&&!upi;
  $('#upiPanel').hidden=!upi;
  const booking=$('#booking'),ticket=$('#payTicket'),form=$('#guestForm');
@@ -458,6 +470,14 @@ function render(data,cardView=""){
  email.required=c.emailMode==='Required';email.disabled=c.emailMode==='Hidden';
  $('#emailWrap').hidden=email.disabled;$('#emailWrap').firstChild.textContent=(c.emailLabel||'Email')+(email.required?'':' (optional)');
  email.placeholder=c.emailHint;
+ const slotField=$('#guestSlot');
+ $('#slotWrap').hidden=!hasSlots;
+ slotField.disabled=!hasSlots;slotField.required=hasSlots;
+ if(hasSlots){
+  slotField.append(new Option('Choose a date and time','',true,true));slotField.options[0].disabled=true;
+  for(const s of availableSlots)slotField.append(new Option(formatEventSlot(s),s.id));
+  if(!availableSlots.length)slotField.options[0].textContent='No sessions available';
+ }
  $('#guestPhone').parentNode.firstChild.textContent=c.phoneLabel||'Phone';
  $('#guestPhone').placeholder=c.phoneHint;
  $('#booking p').hidden=!c.showVenue;
@@ -555,11 +575,13 @@ function render(data,cardView=""){
   const field=$('#guestPhone'),phone=field.value.replace(/[\s()-]/g,'');
   if(!/^(?:\d{10}|\+[1-9]\d{9,14})$/.test(phone)){field.setCustomValidity('Enter 10 digits or include + and your country code.');field.reportValidity();return}
   if(!email.disabled&&email.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){email.setCustomValidity('Enter a complete email address.');email.reportValidity();return}
-  const payload=JSON.stringify({phone,email:email.disabled?"":email.value.trim(),guests,revision:publishedRevision});
-  if(lastPayload!==payload){lastPayload=payload;request=upiRequest(c,n,sample,guests[0].name);saved=false}
+  const slot=hasSlots?availableSlots.find(s=>s.id===slotField.value):null;
+  if(hasSlots&&(!slot||(!sample&&eventSlotStart(slot)<=Date.now()))){put('#guestError','Choose an available session. Refresh if your session has already started.');return}
+  const payload=JSON.stringify({phone,email:email.disabled?"":email.value.trim(),guests,revision:publishedRevision,...(hasSlots?{slotId:slot.id}:{})});
+  if(lastPayload!==payload){lastPayload=payload;request=upiRequest(c,n,sample,guests[0].name,slot);saved=false}
   if(!sample&&!saved){
    busy=true;put('#guestError','');put('#upiOpen','Saving…');
-   const controls=all('#booking button,#booking input').filter(x=>!x.disabled);
+   const controls=all('#booking button,#booking input,#booking select').filter(x=>!x.disabled);
    controls.forEach(x=>x.disabled=true);
    try{
     const r=await fetch('/api/guests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(payload),ref:request.ref}),signal:AbortSignal.timeout(15000)});
@@ -575,10 +597,11 @@ function render(data,cardView=""){
   const canvas=$('#paymentQr');
   try{if(showQr)drawPaymentQR(canvas,request.uri);canvas.hidden=!showQr;$('#scanHint').hidden=false}catch{canvas.hidden=true;$('#scanHint').hidden=false;put('#scanHint','QR unavailable. Use the UPI ID shown.')}
   put('#payBrand',c.checkoutBrand||c.brand);
-  put('#payOrder',formatCheckoutText(c.checkoutSummary,c,{name:guests[0].name,quantity:n,amount:n*c.price,reference:request.ref}));
+  put('#payOrder',formatCheckoutText(c.checkoutSummary,c,{name:guests[0].name,quantity:n,amount:n*c.price,reference:request.ref,slot}));
+  put('#paySlot',slot?formatEventSlot(slot):'');$('#paySlot').hidden=!slot||String(c.checkoutSummary).includes('[Slot]');
   put('#payAmount',money(n*c.price));put('#payName',c.upiName.trim());put('#payAddress',c.upiId.trim());
-  const checkoutDetails={name:guests[0].name,amount:n*c.price,quantity:n,reference:request.ref};
-  const note=personalizedCheckoutNote(c,guests[0].name,n*c.price,n,request.ref);
+  const checkoutDetails={name:guests[0].name,amount:n*c.price,quantity:n,reference:request.ref,slot};
+  const note=personalizedCheckoutNote(c,guests[0].name,n*c.price,n,request.ref,slot);
   put('#checkoutNote',note);$('#checkoutNote').hidden=!note.trim();
   put('#waOrganiser',formatCheckoutText(c.whatsAppContactLabel,c,checkoutDetails));
   const trust=formatCheckoutText(c.whatsAppTrustText,c,checkoutDetails);
@@ -616,7 +639,7 @@ function render(data,cardView=""){
  if(upi){$('#pay').hidden=true;$('#notice').hidden=true}
  let n=1;function update(){put('#sum',money(n*c.price));put('#qty',n);$('#minus').disabled=n===1;$('#plus').disabled=n>=c.limitPasses;put('#pay',live?c.pay:'Preview checkout');put('#notice',live?c.paymentText:'Demo only. No bookings or payments will be made.');if(upi)fields()}
  $('#minus').onclick=()=>{n--;update()};$('#plus').onclick=()=>{n++;update()};
- all('.book').forEach(b=>{b.lastChild.textContent=c.closed?c.closedText:c.book;b.disabled=c.closed;b.onclick=()=>{update();$('#booking').showModal()}});
+ all('.book').forEach(b=>{b.lastChild.textContent=c.closed||noSlots?c.closedText:c.book;b.disabled=c.closed||noSlots||(!upi&&hasSlots);b.onclick=()=>{update();$('#booking').showModal()}});
  $('#pay').onclick=()=>{if(live){if(preview)return put('#notice','External checkout is disabled in this preview.');location.assign(c.link);return}if($('#pay').textContent==='Done')return $('#booking').close();put('#notice','Demo · '+n+' × '+c.pass+' · '+money(n*c.price)+'. Nothing reserved.');put('#pay','Done')};
  all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
  put('#sharing h2',c.share);put('#sharing p',c.shareNote);$('.share').onclick=()=>{$('input').value=location.origin+'/';put('#copy',c.copy);$('#sharing').showModal()};
@@ -628,6 +651,7 @@ function render(data,cardView=""){
   $('.book').click();
   if(cardView==='Checkout card'){
    const inputs=all('.guestRow input');inputs[0].value='Demo';inputs[1].value='21';
+   if(hasSlots&&availableSlots.length)slotField.value=availableSlots[0].id;
    $('#guestPhone').value='9999999999';if($('#guestEmail').required)$('#guestEmail').value='preview@example.com';
    form.requestSubmit();
   }

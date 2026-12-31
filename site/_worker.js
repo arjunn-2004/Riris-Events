@@ -7,6 +7,13 @@ async function mac(secret,value){
  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(value)))));
 }
 function equal(x,y){let diff=x.length^y.length;for(let i=0;i<x.length;i++)diff|=x.charCodeAt(i)^y.charCodeAt(i);return !diff}
+const validSlotDate=value=>{
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const date=new Date(value+'T12:00:00Z');
+ return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
+};
+const validSlot=s=>!!s&&typeof s.id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s.id)&&validSlotDate(s.date)&&typeof s.start==='string'&&typeof s.end==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s.start)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s.end)&&s.start!==s.end&&typeof s.enabled==='boolean';
+const slotLabel=s=>s.date+' · '+s.start+'–'+s.end+(s.end<s.start?' (+1 day)':'')+' IST';
 const cookie=(value,age)=>({'Set-Cookie':'__Host-event='+value+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age='+age});
 export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname,db=env.DB,secret=env.ADMIN_PASSWORD;
@@ -29,9 +36,9 @@ export default {async fetch(req,env){
   return reply(row?{data:JSON.parse(row.content),revision:row.revision}:{data:null,revision:0})
  }
  if(!secret||secret.length<16)return fail('Set ADMIN_PASSWORD to at least 16 characters and redeploy.',503);
- const createGuests=async()=>{await db.prepare('CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY AUTOINCREMENT,ref TEXT UNIQUE NOT NULL,event TEXT NOT NULL,phone TEXT NOT NULL,people TEXT NOT NULL,total INTEGER NOT NULL,created INTEGER NOT NULL, email TEXT, paidAt INTEGER)').run();
+ const createGuests=async()=>{await db.prepare('CREATE TABLE IF NOT EXISTS guests (id INTEGER PRIMARY KEY AUTOINCREMENT,ref TEXT UNIQUE NOT NULL,event TEXT NOT NULL,phone TEXT NOT NULL,people TEXT NOT NULL,total INTEGER NOT NULL,created INTEGER NOT NULL, email TEXT, paidAt INTEGER, slotId TEXT, slotDate TEXT, slotStart TEXT, slotEnd TEXT)').run();
   const cols=(await db.prepare('PRAGMA table_info(guests)').all()).results;
-  for(const [name,type] of [['email','TEXT'],['paidAt','INTEGER']]){
+  for(const [name,type] of [['email','TEXT'],['paidAt','INTEGER'],['slotId','TEXT'],['slotDate','TEXT'],['slotStart','TEXT'],['slotEnd','TEXT']]){
    if(!cols.some(x=>x.name===name)){
     try{await db.prepare('ALTER TABLE guests ADD COLUMN '+name+' '+type).run()}
     catch(e){if(!String(e).includes('duplicate column'))throw e}
@@ -42,17 +49,24 @@ export default {async fetch(req,env){
   if(Number(req.headers.get('content-length'))>4096)return fail('Request too large.',413);
   const raw=await req.text();
   if(enc.encode(raw).length>4096)return fail('Request too large.',413);
-  const {ref,revision,phone,guests,email=""}=JSON.parse(raw)||{};
+  const {ref,revision,phone,guests,email="",slotId=null}=JSON.parse(raw)||{};
   if(typeof ref!=='string'||!/^RE[A-F0-9]{16}$/.test(ref)||typeof phone!=='string'||! /^(?:\d{10}|\+[1-9]\d{9,14})$/.test(phone)||!Array.isArray(guests)||!guests.length||guests.length>6||guests.some(g=>typeof g?.name!=='string'||!g.name.trim()||g.name.length>80||!Number.isInteger(g.age)||g.age<1||g.age>120))return fail('Check the phone, guest names and ages.');
   const row=await db.prepare("SELECT content,revision FROM settings WHERE slot='live'").first();
   if(!row||row.revision!==revision)return fail('Event details changed. Refresh the page.',409);
   const c=JSON.parse(row.content);
   if(c.closed||c.upiEnabled!==true||!(c.price>0))return fail('Bookings are closed.',409);
   if(guests.length>(c.limitPasses||6)||typeof email!=='string'||email.length>254||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||(!email&&c.emailMode==='Required'))return fail('Check your email or ticket quantity.');
+  const slots=Array.isArray(c.eventSlots)?c.eventSlots:[];
+  let selected=null;
+  if(slots.length){
+   selected=slots.find(s=>validSlot(s)&&s.id===slotId&&s.enabled&&Date.parse(s.date+'T'+s.start+':00+05:30')>Date.now());
+   if(!selected)return fail('Choose an available date and time slot. Refresh the page if it has changed.',409);
+  }else if(slotId!==null)return fail('Event slots changed. Refresh the page.',409);
   await createGuests();
-  const people=JSON.stringify(guests.map(g=>({name:g.name.trim(),age:g.age}))),event=c.title+' · '+c.date,total=c.price*guests.length;
-  const res=await db.prepare('INSERT OR IGNORE INTO guests (ref,event,phone,people,total,created,email) VALUES (?,?,?,?,?,?,?)').bind(ref,event,phone,people,total,Date.now(),email).run();
-  if(!res.meta.changes&&!await db.prepare('SELECT id FROM guests WHERE ref=? AND event=? AND phone=? AND people=? AND total=? AND email=?').bind(ref,event,phone,people,total,email).first())return fail('Please reopen checkout.',409);
+  const people=JSON.stringify(guests.map(g=>({name:g.name.trim(),age:g.age}))),event=c.title+' · '+(selected?slotLabel(selected):c.date),total=c.price*guests.length;
+  const session=selected?[selected.id,selected.date,selected.start,selected.end]:[null,null,null,null];
+  const res=await db.prepare('INSERT OR IGNORE INTO guests (ref,event,phone,people,total,created,email,slotId,slotDate,slotStart,slotEnd) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(ref,event,phone,people,total,Date.now(),email,...session).run();
+  if(!res.meta.changes&&!await db.prepare('SELECT id FROM guests WHERE ref=? AND event=? AND phone=? AND people=? AND total=? AND email=? AND slotId IS ? AND slotDate IS ? AND slotStart IS ? AND slotEnd IS ?').bind(ref,event,phone,people,total,email,...session).first())return fail('Please reopen checkout.',409);
   return reply({ref})
  }
  if(p==='/api/logout'&&req.method==='POST')return reply({},200,cookie('',0));
@@ -95,6 +109,13 @@ export default {async fetch(req,env){
  const {data,revision}=JSON.parse(raw);
  if(!data||!Number.isInteger(revision)||!data.title?.trim()||!data.date||!data.start||!Number.isInteger(data.price)||data.price<0||data.price>1000000||!Array.isArray(data.agenda)||!Array.isArray(data.faqs))return fail('Check title, date, time and price.');
  for(const v of Object.values(data))if(typeof v==='string'&&v.length>6000&&!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(v))return fail('Text or image is invalid.');
+ if(data.dateDisplay!==undefined&&(typeof data.dateDisplay!=='string'||data.dateDisplay.length>120))return fail('Date display must be no longer than 120 characters.');
+ if(data.timeDisplay!==undefined&&(typeof data.timeDisplay!=='string'||data.timeDisplay.length>100))return fail('Time display must be no longer than 100 characters.');
+ if(data.eventSlots!==undefined){
+  const s=data.eventSlots;
+  if(!Array.isArray(s)||s.length>100||!s.every(validSlot)||new Set(s.map(x=>x.id)).size!==s.length||new Set(s.map(x=>x.date+'|'+x.start+'|'+x.end)).size!==s.length)return fail('Check date and time slots. Duplicate sessions are not allowed.');
+  if(p==='/api/live'&&s.length&&!data.closed&&!data.upiEnabled)return fail('Enable the existing UPI booking form before publishing slots.');
+ }
  if(data.link&&(!/^https:\/\//i.test(data.link)||!URL.canParse(data.link)))return fail('Use a full HTTPS checkout link.');
  const validStickerLink=v=>typeof v==='string'&&v.length<=2048&&(!v.trim()||(/^https:\/\//i.test(v.trim())&&URL.canParse(v.trim())&&!new URL(v.trim()).username&&!new URL(v.trim()).password));
  if(data.stickerLink!==undefined&&!validStickerLink(data.stickerLink))return fail('Use an HTTPS link for the original sticker.');

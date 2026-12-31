@@ -287,3 +287,12 @@ body[data-theme=dark] #booking{background:transparent}
 .preview .page-sticker.editable-sticker{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:8;outline:1.5px dashed #fff;outline-offset:2px;box-shadow:0 0 0 2px #173ebf80}
 .preview .page-sticker.editable-sticker:active{cursor:grabbing;z-index:10}
 .preview .page-sticker.editable-sticker img,.preview .page-sticker.editable-sticker .instagram-sticker{pointer-events:none;-webkit-user-drag:none}
+
+/* The rest of the ticket stays unchanged; long date labels wrap in their original row. */
+.custom-dates .bottom span:first-child{max-width:39%}
+.custom-dates .bottom span:last-child{max-width:60%;text-align:right;overflow-wrap:anywhere}
+.fact div{min-width:0;overflow-wrap:anywhere}
+.fact div span:empty{display:none}
+#slotWrap select{display:block;width:100%;min-width:0;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:11px;background:var(--paper);color:inherit;padding:12px;margin:6px 0 6px;font:16px var(--body)}
+#slotWrap small{display:block;color:inherit;opacity:.75;margin-bottom:14px;font:12px var(--body)}
+#paySlot{margin:0;padding:0 0 12px;font-size:14px;line-height:1.5;font-weight:600}
