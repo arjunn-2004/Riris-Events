@@ -41,8 +41,8 @@ window.checkoutSettings=data=>{
 };
 window.formatCheckoutText=(template,c,details={})=>{
  const qty=details.quantity??1,amount=details.amount??(c.price*qty);
- const values={Name:details.name??'Demo',Amount:Number(amount).toLocaleString('en-IN'),Event:c.title,Quantity:String(qty),Reference:details.reference??'RE0000000000000000','Payment Note':String(c.paymentMemo||'').trim().slice(0,80),Brand:c.checkoutBrand||c.brand||'the organiser','Ticket Label':qty===1?'ticket':'tickets'};
- return String(template??'').replace(/\[(Name|Amount|Event|Quantity|Reference|Payment Note|Brand|Ticket Label)\]/g,(_,key)=>String(values[key]??''));
+ const values={Name:details.name??'Demo',Amount:Number(amount).toLocaleString('en-IN'),Event:c.title,Quantity:String(qty),Reference:details.reference??'RE0000000000000000','Payment Note':String(c.paymentMemo||'').trim().slice(0,80),Brand:c.checkoutBrand||c.brand||'the organiser','Ticket Label':qty===1?'ticket':'tickets',Slot:details.slot?formatEventSlot(details.slot):''};
+ return String(template??'').replace(/\[(Name|Amount|Event|Quantity|Reference|Payment Note|Brand|Ticket Label|Slot)\]/g,(_,key)=>String(values[key]??''));
 };
 
 // Additional stickers are independent of the original poster sticker.
@@ -66,5 +66,42 @@ const previousSettings=window.checkoutSettings;
 window.checkoutSettings=data=>{
  const c=previousSettings(data);
  c.stickers=normalizeStickers(c.stickers);
+ return c;
+};
+
+// Optional event slots. Old configurations keep exactly the existing single-date flow.
+Object.assign(window.defaults,{dateDisplay:'',timeDisplay:'',eventSlots:[]});
+window.validEventDate=value=>{
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const d=new Date(value+'T12:00:00Z');
+ return Number.isFinite(+d)&&d.toISOString().slice(0,10)===value;
+};
+window.validEventSlot=s=>!!s&&typeof s.id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s.id)&&validEventDate(s.date)&&typeof s.start==='string'&&typeof s.end==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s.start)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s.end)&&s.start!==s.end&&typeof s.enabled==='boolean';
+window.slotDateText=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
+window.slotTimeText=value=>{const [h,m]=value.split(':');return (+h%12||12)+(m==='00'?'':':'+m)+(+h>=12?' PM':' AM')};
+window.formatEventSlot=s=>slotDateText(s.date)+' · '+slotTimeText(s.start)+' – '+slotTimeText(s.end)+(s.end<s.start?' (+1 day)':'')+' IST';
+window.eventSlotStart=s=>Date.parse(s.date+'T'+s.start+':00+05:30');
+window.activeEventSlots=c=>(Array.isArray(c.eventSlots)?c.eventSlots:[]).filter(s=>validEventSlot(s)&&s.enabled&&eventSlotStart(s)>Date.now()).sort((a,b)=>eventSlotStart(a)-eventSlotStart(b));
+window.slotDateSummary=slots=>{
+ const days=[...new Set(slots.map(s=>s.date))].sort();
+ if(!days.length)return '';
+ if(days.length===1)return slotDateText(days[0]);
+ // Compact consecutive ranges; retain full date when crossing month/year.
+ const grouped=[];
+ for(const date of days){const key=date.slice(0,7);let group=grouped.at(-1);if(!group||group.key!==key){group={key,dates:[]};grouped.push(group)}group.dates.push(date)}
+ const ordinal=n=>n+(([11,12,13].includes(n%100))?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+ return grouped.map(g=>{
+  const nums=g.dates.map(s=>Number(s.slice(8))),ranges=[];
+  for(let i=0;i<nums.length;){const first=nums[i];let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;const last=nums[j];ranges.push(last-first>=2?ordinal(first)+' to '+ordinal(last):last===first?ordinal(first):ordinal(first)+' & '+ordinal(last));i=j+1}
+  const suffix=slotDateText(g.dates[0]).replace(/^\d{2} /,'');
+  return ranges.join(' & ')+' '+suffix;
+ }).join(' · ');
+};
+const settingsWithStickers=window.checkoutSettings;
+window.checkoutSettings=data=>{
+ const c=settingsWithStickers(data);
+ c.dateDisplay=typeof c.dateDisplay==='string'?c.dateDisplay.slice(0,120):'';
+ c.timeDisplay=typeof c.timeDisplay==='string'?c.timeDisplay.slice(0,100):'';
+ c.eventSlots=Array.isArray(c.eventSlots)?c.eventSlots.slice(0,100):[];
  return c;
 };
